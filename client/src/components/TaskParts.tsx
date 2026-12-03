@@ -4,6 +4,7 @@ import { useApp } from '../store';
 import { BlockCheck } from './Cube';
 import { TASK_EMOJI } from './Sprite';
 import { Pill, rtlAttr } from './ui';
+import { DEFAULT_LITERS, LITERS, isWaterTitle, litersOf } from '../lib/water';
 
 export function TaskRow({
   task, onHover, editable = false, showDate = false,
@@ -13,10 +14,23 @@ export function TaskRow({
   const [title, setTitle] = useState(task.title);
   const [mins, setMins] = useState(String(task.minutes));
 
+  const [liters, setLiters] = useState(litersOf(task));
+  // an unchanged title keeps the saved type; a new title is judged by its words
+  const water = title.trim() === task.title ? task.type === 'water' : isWaterTitle(title);
+
+  const startEdit = () => {
+    if (!editable) return;
+    setTitle(task.title);
+    setMins(String(task.minutes));
+    setLiters(litersOf(task));
+    setEditing(true);
+  };
+
   const save = () => {
     const m = Math.max(5, Math.min(480, parseInt(mins, 10) || task.minutes));
-    if (title.trim() && (title.trim() !== task.title || m !== task.minutes)) {
-      void updateTask(task.id, { title: title.trim(), minutes: m });
+    const amountChanged = water ? liters !== litersOf(task) : m !== task.minutes;
+    if (title.trim() && (title.trim() !== task.title || amountChanged)) {
+      void updateTask(task.id, { title: title.trim(), ...(water ? { liters } : { minutes: m }) });
     }
     setEditing(false);
   };
@@ -36,22 +50,35 @@ export function TaskRow({
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(false); }}
           />
-          <input
-            className="mc-input !w-20 !py-1" type="number" min={5} max={480} value={mins}
-            onChange={(e) => setMins(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()}
-          />
+          {water ? (
+            <LiterSelect value={liters} onChange={setLiters} className="!w-24 !py-1" />
+          ) : (
+            <input
+              className="mc-input !w-20 !py-1" type="number" min={5} max={480} value={mins} aria-label="Minutes"
+              onChange={(e) => setMins(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()}
+            />
+          )}
           <button className="mc-btn sm" onClick={save}>Save</button>
         </div>
       ) : (
         <button
           className={`min-w-0 flex-1 break-words text-left font-bold sm:truncate ${task.done ? 'text-ink-soft line-through decoration-2' : ''}`}
           dir={rtlAttr(task.title)}
-          onDoubleClick={() => editable && setEditing(true)}
-          onClick={() => editable && setEditing(true)}
+          onClick={startEdit}
           title={editable ? 'Click to edit' : undefined}
         >
-          {task.title}
-          <span className="ml-2 text-sm font-semibold text-ink-soft">{task.minutes} min</span>
+          {task.type === 'water' ? (
+            // the amount stays visible even when a long title is cut off
+            <span className="flex items-baseline gap-2">
+              <span className="min-w-0 break-words sm:truncate">{task.title}</span>
+              <span className="shrink-0 text-sm font-semibold text-ink-soft" dir="ltr">{litersOf(task)} L</span>
+            </span>
+          ) : (
+            <>
+              {task.title}
+              <span className="ml-2 text-sm font-semibold text-ink-soft">{task.minutes} min</span>
+            </>
+          )}
         </button>
       )}
       {showDate && <Pill>{task.date.slice(5)}</Pill>}
@@ -69,16 +96,28 @@ export function TaskRow({
 
 const MINUTES = [5, 10, 15, 20, 30, 45, 60, 90, 120];
 
+function LiterSelect({ value, onChange, className }: { value: number; onChange: (v: number) => void; className: string }) {
+  const options = LITERS.includes(value) ? LITERS : [...LITERS, value].sort((a, b) => a - b);
+  return (
+    <select className={`mc-input ${className}`} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label="Liters">
+      {options.map((l) => <option key={l} value={l}>{l} L</option>)}
+    </select>
+  );
+}
+
 export function AddTaskForm({ date, compact = false }: { date: string; compact?: boolean }) {
   const { addTask } = useApp();
   const [title, setTitle] = useState('');
   const [minutes, setMinutes] = useState(20);
+  const [liters, setLiters] = useState(DEFAULT_LITERS);
+  const water = isWaterTitle(title);
 
   const submit = async () => {
     const t = title.trim();
     if (!t) return;
     setTitle('');
-    await addTask(t, date, minutes);
+    if (water) await addTask(t, date, undefined, 'water', liters);
+    else await addTask(t, date, minutes);
   };
 
   return (
@@ -91,9 +130,13 @@ export function AddTaskForm({ date, compact = false }: { date: string; compact?:
         value={title} maxLength={100} dir="auto" onChange={(e) => setTitle(e.target.value)}
         aria-label="Task title"
       />
-      <select className="mc-input !w-28" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} aria-label="Minutes">
-        {MINUTES.map((m) => <option key={m} value={m}>{m} min</option>)}
-      </select>
+      {water ? (
+        <LiterSelect value={liters} onChange={setLiters} className="!w-28" />
+      ) : (
+        <select className="mc-input !w-28" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} aria-label="Minutes">
+          {MINUTES.map((m) => <option key={m} value={m}>{m} min</option>)}
+        </select>
+      )}
       <button className="mc-btn" type="submit" disabled={!title.trim()}>+ Add</button>
     </form>
   );

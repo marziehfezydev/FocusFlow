@@ -106,8 +106,9 @@ function TodayPlan() {
 
   let action: AvatarAction = 'idle';
   let caption = 'Add a goal to begin';
-  if (hover) { action = hover.type; caption = hover.title; }
-  else if (spotlight) { action = spotlight.type; caption = `Nice! ${spotlight.title}`; }
+  // a just-finished task wins over hover: the mouse is still on the row that was ticked
+  if (spotlight) { action = allDone ? 'celebrate' : 'happy'; caption = allDone ? 'Plan complete! 🎉' : `Nice! ${spotlight.title}`; }
+  else if (hover) { action = hover.type; caption = hover.title; }
   else if (next) { action = next.type; caption = `Up next: ${next.title}`; }
   else if (allDone) { action = 'celebrate'; caption = 'Plan complete! 🎉'; }
 
@@ -135,7 +136,7 @@ function TodayPlan() {
             <div className="absolute bottom-0 h-3 w-44 rounded-sm bg-gradient-to-b from-[#8fdc8f] to-[#6cbf6c] shadow-[0_4px_0_#8a5a38]" />
           </div>
           <div className="mt-3 min-h-[2.5rem] w-full rounded-md bg-white/70 px-2 py-1 text-center text-xs font-extrabold text-ink-soft" dir={rtlAttr(caption)}>
-            {TASK_EMOJI[action === 'idle' || action === 'celebrate' ? 'custom' : action]} {caption}
+            {TASK_EMOJI[action === 'idle' || action === 'happy' || action === 'celebrate' ? 'custom' : action]} {caption}
           </div>
         </div>
       </div>
@@ -226,7 +227,7 @@ function CoachCard() {
                   onClick={async () => { setBusy(i); await applySuggestion(s); setBusy(null); }}
                   className="mc-btn lav sm"
                 >
-                  {s.kind === 'add' ? `+ ${s.title} · ${s.minutes}m` : `→ Tomorrow: ${s.title}`}
+                  {s.kind === 'add' ? `+ ${s.title}${s.type === 'water' ? '' : ` · ${s.minutes}m`}` : `→ Tomorrow: ${s.title}`}
                 </button>
               ))}
             </div>

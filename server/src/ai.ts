@@ -22,7 +22,7 @@ export interface DayContext {
 }
 
 const TYPES: TaskType[] = [
-  'water', 'exercise', 'study', 'german', 'reading', 'planning', 'sleep', 'meditate', 'code', 'custom',
+  'water', 'exercise', 'study', 'german', 'reading', 'planning', 'sleep', 'meditate', 'code', 'joy', 'custom',
 ];
 
 async function ask(system: string, user: string, max = 500): Promise<string | null> {
@@ -55,14 +55,21 @@ function extractJson(text: string): any | null {
 
 const langName = (l: Lang) => (l === 'fa' ? 'Persian (Farsi)' : 'English');
 
+/** Drinking water is measured in liters, so it doesn't count as planned time. */
+const plannedMinutes = (tasks: DayContext['tasks']) =>
+  tasks.reduce((s, t) => s + (t.type === 'water' ? 0 : t.minutes), 0);
+
 const ctxSummary = (c: DayContext) => {
   const done = c.tasks.filter((t) => t.done).length;
   return JSON.stringify({
     date: c.date,
     localHour: c.hour,
-    tasks: c.tasks.map((t) => ({ id: t.id, title: t.title, minutes: t.minutes, done: t.done })),
+    tasks: c.tasks.map((t) => ({
+      id: t.id, title: t.title, done: t.done,
+      ...(t.type === 'water' ? { liters: t.liters ?? 2 } : { minutes: t.minutes }),
+    })),
     doneCount: done,
-    plannedMinutes: c.tasks.reduce((s, t) => s + t.minutes, 0),
+    plannedMinutes: plannedMinutes(c.tasks),
     habits: `${c.habitsDone}/${c.habitsTotal}`,
     focusMinutes: c.focusMinutes,
     focusGoal: c.focusGoal,
@@ -111,7 +118,7 @@ export function offlineCoach(c: DayContext): CoachResponse {
   const total = c.tasks.length;
   const done = c.tasks.filter((x) => x.done).length;
   const left = c.tasks.filter((x) => !x.done);
-  const minutes = c.tasks.reduce((s, x) => s + x.minutes, 0);
+  const minutes = plannedMinutes(c.tasks);
   const ratio = total ? done / total : 0;
   const suggestions: Suggestion[] = [];
   let message: string;
@@ -133,7 +140,7 @@ export function offlineCoach(c: DayContext): CoachResponse {
   } else if (minutes > 600) {
     message = t.overloaded(Math.round(minutes / 60));
     mood = 'nudge';
-    const biggest = [...left].sort((a, b) => b.minutes - a.minutes)[0];
+    const biggest = left.filter((x) => x.type !== 'water').sort((a, b) => b.minutes - a.minutes)[0];
     if (biggest) suggestions.push({ kind: 'move', taskId: biggest.id, title: biggest.title });
   } else if (c.hour >= 20) {
     message = t.evening;

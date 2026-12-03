@@ -7,6 +7,20 @@ export function taskXp(minutes: number): number {
   return Math.min(120, Math.max(10, Math.round(minutes / 5) * 5));
 }
 
+export const DEFAULT_LITERS = 2; // about 8 glasses
+
+export function cleanLiters(value: unknown, fallback = DEFAULT_LITERS): number {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.min(5, Math.max(0.25, Math.round(n * 4) / 4));
+}
+
+/** Used when no amount was chosen, e.g. a suggestion from the coach. */
+export const guessLiters = (title: string) => (/a glass|یک لیوان/i.test(title) ? 0.25 : DEFAULT_LITERS);
+
+/** Water is rewarded by amount: 2 L = 20 XP. */
+export const waterXp = (liters: number) => Math.max(10, Math.round(liters * 2) * 5);
+
 const KEYWORDS: [TaskType, RegExp][] = [
   ['water', /water|drink|hydrat|آب|نوشید/i],
   ['exercise', /exercis|workout|gym|run|yoga|walk|stretch|ورزش|دویدن|یوگا|پیاده/i],
@@ -17,6 +31,7 @@ const KEYWORDS: [TaskType, RegExp][] = [
   ['meditate', /meditat|breath|mindful|مدیتیشن|تنفس/i],
   ['code', /code|coding|react|typescript|javascript|project|bug|github|backend|api|برنامه‌نویسی|کد/i],
   ['study', /study|learn|course|lesson|homework|exam|درس|یاد/i],
+  ['joy', /happy|happiness|joy|fun|smile|laugh|enjoy|play|شاد|خوشحال|لبخند|خنده|تفریح|بازی|لذت/i],
 ];
 
 export function detectType(title: string): TaskType {

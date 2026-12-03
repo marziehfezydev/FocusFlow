@@ -26,9 +26,9 @@ interface Ctx {
   refreshCoach: () => void;
 
   refresh: () => Promise<void>;
-  addTask: (title: string, date: string, minutes?: number, type?: TaskType) => Promise<void>;
+  addTask: (title: string, date: string, minutes?: number, type?: TaskType, liters?: number) => Promise<void>;
   toggleTask: (id: string) => Promise<void>;
-  updateTask: (id: string, patch: Partial<Pick<Task, 'title' | 'minutes' | 'date' | 'type'>>) => Promise<void>;
+  updateTask: (id: string, patch: Partial<Pick<Task, 'title' | 'minutes' | 'liters' | 'date' | 'type'>>) => Promise<void>;
   removeTask: (id: string) => Promise<void>;
   toggleHabit: (id: string, date: string) => Promise<void>;
   addHabit: (title: string) => Promise<void>;
@@ -109,9 +109,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const tasks = boot?.tasks ?? [];
 
   /* ───── tasks ───── */
-  const addTask: Ctx['addTask'] = useCallback(async (title, date, minutes, type) => {
+  const addTask: Ctx['addTask'] = useCallback(async (title, date, minutes, type, liters) => {
     try {
-      const r = await api.addTask({ title, date, minutes, type });
+      const r = await api.addTask({ title, date, minutes, type, liters });
       setBoot((b) => (b ? { ...b, tasks: [...b.tasks, r.task], profile: r.profile } : b));
       sfx('click', soundOn.current);
     } catch {
@@ -125,7 +125,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const done = !t.done;
     setBoot((b) => (b ? { ...b, tasks: b.tasks.map((x) => (x.id === id ? { ...x, done } : x)) } : b));
     sfx(done ? 'check' : 'uncheck', soundOn.current);
-    if (done) setSpotlight({ type: t.type, title: t.title, until: Date.now() + 6500 });
+    setSpotlight(done ? { type: t.type, title: t.title, until: Date.now() + 6500 } : null);
     try {
       const r = await api.patchTask(id, { done }, todayKey());
       setBoot((b) => (b ? { ...b, tasks: b.tasks.map((x) => (x.id === id ? r.task : x)) } : b));
@@ -233,7 +233,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   /* ───── AI coach (debounced, re-runs when today's plan changes) ───── */
   const sig = useMemo(
-    () => tasks.filter((t) => t.date === today).map((t) => `${t.id}:${t.done ? 1 : 0}:${t.minutes}`).join('|') +
+    () => tasks.filter((t) => t.date === today).map((t) => `${t.id}:${t.done ? 1 : 0}:${t.minutes}:${t.liters ?? ''}`).join('|') +
       `|${boot?.settings.language}|${boot?.settings.aiEnabled}`,
     [tasks, today, boot?.settings.language, boot?.settings.aiEnabled],
   );

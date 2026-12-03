@@ -27,7 +27,7 @@ const load = (): Timer => {
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 export default function FocusPage() {
-  const { boot, today, tasks, logFocus, toggleTask, toast } = useApp();
+  const { boot, today, tasks, spotlight, logFocus, toggleTask, toast } = useApp();
   const [timer, setTimerState] = useState<Timer>(load);
   const [, setTick] = useState(0);
   const [custom, setCustom] = useState('');
@@ -72,6 +72,11 @@ export default function FocusPage() {
     if (running) return;
     setTimer({ ...timer, total: min * 60, left: min * 60, logged: true });
   };
+  const applyCustom = () => {
+    const n = Math.min(240, Math.max(1, parseInt(custom, 10) || 0));
+    if (n && !running) choose(n);
+    setCustom('');
+  };
   const finishEarly = () => {
     const elapsed = Math.floor((timer.total - remaining) / 60);
     if (elapsed < 1) { toast('Focus for at least a minute first', 'warn'); return; }
@@ -84,7 +89,7 @@ export default function FocusPage() {
 
   const openTasks = useMemo(() => tasks.filter((t) => t.date === today && !t.done), [tasks, today]);
   const selected = tasks.find((t) => t.id === timer.taskId);
-  const action: AvatarAction = running ? (selected && selected.type !== 'custom' ? selected.type : 'code') : 'idle';
+  const action: AvatarAction = spotlight ? 'happy' : running ? (selected && selected.type !== 'custom' ? selected.type : 'code') : 'idle';
 
   const sessions = (boot?.focus ?? []).filter((f) => f.date === today);
   const minutesToday = sessions.reduce((s, f) => s + f.minutes, 0);
@@ -128,11 +133,14 @@ export default function FocusPage() {
               {[15, 25, 45, 60].map((m) => (
                 <button key={m} disabled={running} onClick={() => choose(m)} className={`mc-btn sm ${timer.total === m * 60 ? '' : 'soft'}`}>{m}m</button>
               ))}
+              {![15, 25, 45, 60].includes(timer.total / 60) && <span className="mc-btn sm" aria-label="Custom length">{Math.round(timer.total / 60)}m</span>}
               <input
-                className="mc-input !w-20 !py-1" type="number" min={1} max={240} placeholder="min" value={custom} disabled={running}
-                onChange={(e) => setCustom(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { const n = Math.min(240, Math.max(1, parseInt(custom, 10) || 0)); if (n) { choose(n); setCustom(''); } } }}
+                className="mc-input !w-20 !py-1" type="number" inputMode="numeric" enterKeyHint="done" min={1} max={240} placeholder="min"
+                aria-label="Custom minutes" value={custom} disabled={running}
+                onChange={(e) => setCustom(e.target.value)} onBlur={applyCustom}
+                onKeyDown={(e) => e.key === 'Enter' && applyCustom()}
               />
+              <button className="mc-btn sm" disabled={running || !custom} onClick={applyCustom}>Set</button>
             </div>
           </div>
           <div>

@@ -81,7 +81,7 @@ export default function CompanionPage() {
             <div className="text-xs font-extrabold uppercase tracking-wide text-ink-soft">Suggested changes</div>
             {coach.suggestions.map((s, i) => (
               <button key={i} className="mc-btn lav !justify-start text-left" onClick={() => void applySuggestion(s)}>
-                {s.kind === 'add' ? `+ Add “${s.title}” · ${s.minutes} min` : `→ Move “${s.title}” to tomorrow`}
+                {s.kind === 'add' ? `+ Add “${s.title}”${s.type === 'water' ? '' : ` · ${s.minutes} min`}` : `→ Move “${s.title}” to tomorrow`}
               </button>
             ))}
           </div>

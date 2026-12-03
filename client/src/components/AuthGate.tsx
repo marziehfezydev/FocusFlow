@@ -3,6 +3,7 @@ import { authApi, getToken, setSession, type AuthStatus } from '../api';
 import { Cube } from './Cube';
 import { Avatar } from './Avatar';
 import { Tabs } from './ui';
+import { PasswordInput } from './PasswordInput';
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [authed, setAuthed] = useState(() => !!getToken());
@@ -90,10 +91,10 @@ function AuthScreen({ onDone }: { onDone: () => void }) {
                 Username
                 <input className="mc-input normal-case" autoComplete="username" autoCapitalize="none" value={username} maxLength={20} onChange={(e) => setUsername(e.target.value)} required />
               </label>
-              <label className="grid gap-1 text-xs font-extrabold uppercase tracking-wide text-ink-soft">
-                Password
-                <input className="mc-input normal-case" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} minLength={mode === 'register' ? 6 : undefined} onChange={(e) => setPassword(e.target.value)} required />
-              </label>
+              <div className="grid gap-1 text-xs font-extrabold uppercase tracking-wide text-ink-soft">
+                <label htmlFor="ff-password">Password</label>
+                <PasswordInput key={mode} id="ff-password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} minLength={mode === 'register' ? 6 : undefined} onChange={(e) => setPassword(e.target.value)} required />
+              </div>
               {mode === 'register' && status?.inviteRequired && (
                 <label className="grid gap-1 text-xs font-extrabold uppercase tracking-wide text-ink-soft">
                   Invite code

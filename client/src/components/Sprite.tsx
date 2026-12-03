@@ -93,5 +93,10 @@ export function Sprite({ name, size = 24, className = '' }: { name: SpriteName; 
 
 export const TASK_EMOJI: Record<string, string> = {
   water: '💧', exercise: '🏋️', study: '📚', german: '🇩🇪', reading: '📖',
-  planning: '📝', sleep: '😴', meditate: '🧘', code: '💻', custom: '⭐',
+  planning: '📝', sleep: '😴', meditate: '🧘', code: '💻', joy: '😊', custom: '⭐',
+};
+
+export const TASK_LABEL: Record<string, string> = {
+  water: 'Water', exercise: 'Exercise', study: 'Study', german: 'German', reading: 'Reading',
+  planning: 'Planning', sleep: 'Sleep', meditate: 'Meditate', code: 'Coding', joy: 'Happiness', custom: 'Other',
 };

@@ -33,7 +33,7 @@ function Logo() {
 }
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { boot } = useApp();
+  const { boot, spotlight } = useApp();
   const p = boot?.profile;
   return (
     <aside className="flex h-full flex-col gap-4 overflow-y-auto p-4 scroll-thin">
@@ -53,7 +53,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
       <div className="mt-auto flex flex-col items-center gap-3 pt-2">
-        <Avatar action="idle" size={120} className="drop-shadow-[0_6px_0_rgba(120,170,90,.35)]" />
+        <Avatar action={spotlight ? 'happy' : 'idle'} size={120} className="drop-shadow-[0_6px_0_rgba(120,170,90,.35)]" />
         {p && (
           <NavLink to="/village" onClick={onNavigate} className="mc-panel block w-full px-3 py-2.5">
             <div className="flex items-center gap-2">

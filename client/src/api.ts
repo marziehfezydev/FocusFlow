@@ -57,9 +57,9 @@ type TaskRes = MutationResult & { task: Task };
 
 export const api = {
   bootstrap: (today: string) => req<Bootstrap>('GET', `/api/bootstrap?today=${today}`),
-  addTask: (b: { title: string; date: string; minutes?: number; type?: TaskType }) =>
+  addTask: (b: { title: string; date: string; minutes?: number; liters?: number; type?: TaskType }) =>
     req<TaskRes>('POST', '/api/tasks', b),
-  patchTask: (id: string, b: Partial<Pick<Task, 'title' | 'minutes' | 'date' | 'done' | 'type'>>, today: string) =>
+  patchTask: (id: string, b: Partial<Pick<Task, 'title' | 'minutes' | 'liters' | 'date' | 'done' | 'type'>>, today: string) =>
     req<TaskRes>('PATCH', `/api/tasks/${id}?today=${today}`, b),
   deleteTask: (id: string, today: string) => req<MutationResult>('DELETE', `/api/tasks/${id}?today=${today}`),
 

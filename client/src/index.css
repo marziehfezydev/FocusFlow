@@ -175,13 +175,29 @@ body {
 @keyframes ex-legL { 0%,100% { transform: rotate(0); } 50% { transform: rotate(14deg); } }
 @keyframes ex-jump { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
 
-/* celebrate */
-.act-celebrate .upR { animation: ce-armR .6s ease-in-out infinite; }
-.act-celebrate .upL { animation: ce-armL .6s ease-in-out infinite; }
-.act-celebrate .all { animation: ex-jump .6s ease-in-out infinite; }
+/* happy (a task was ticked) = jumping; celebrate (plan complete) = dancing. Both wink. */
+.av.act-happy, .av.act-celebrate { overflow: visible; }
+.act-happy .upR, .act-celebrate .upR { animation: ce-armR .6s ease-in-out infinite; }
+.act-happy .upL, .act-celebrate .upL { animation: ce-armL .6s ease-in-out infinite; }
+.act-happy .all { animation: ha-jump .7s ease-in-out infinite; }
+.act-celebrate .all { animation: ce-dance 1.2s ease-in-out infinite; transform-origin: 8px 16px; }
+.act-celebrate .legL { animation: ce-legL 1.2s ease-in-out infinite; }
+.act-celebrate .legR { animation: ce-legR 1.2s ease-in-out infinite; }
+@keyframes ha-jump { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes ce-dance {
+  0%,50%,100% { transform: translate(0,0) rotate(0); }
+  25% { transform: translate(-1.2px,-2.6px) rotate(-8deg); }
+  75% { transform: translate(1.2px,-2.6px) rotate(8deg); }
+}
+@keyframes ce-legL { 0%,50%,100% { transform: rotate(0); } 25% { transform: rotate(28deg); } }
+@keyframes ce-legR { 0%,50%,100% { transform: rotate(0); } 75% { transform: rotate(-28deg); } }
 @keyframes ce-armR { 0%,100% { transform: rotate(-160deg); } 50% { transform: rotate(-135deg); } }
 @keyframes ce-armL { 0%,100% { transform: rotate(160deg); } 50% { transform: rotate(135deg); } }
-.act-celebrate .conf { animation: ce-conf 1.6s linear infinite; }
+.av .wink-open { animation: wink-open 1.6s steps(1) infinite; }
+.av .wink-shut { animation: wink-shut 1.6s steps(1) infinite; }
+@keyframes wink-open { 0% { opacity: 1; } 45% { opacity: 0; } 80%,100% { opacity: 1; } }
+@keyframes wink-shut { 0% { opacity: 0; } 45% { opacity: 1; } 80%,100% { opacity: 0; } }
+.act-happy .conf, .act-celebrate .conf { animation: ce-conf 1.6s linear infinite; }
 @keyframes ce-conf { 0% { transform: translateY(-4px); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(24px) rotate(180deg); opacity: 0; } }
 
 /* props pose (code / reading / planning): arms folded in behind the prop */

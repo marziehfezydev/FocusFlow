@@ -11,7 +11,7 @@ import type { Response } from 'express';
 import { loadUser, save, flush, uid, adoptLegacy, type DB } from './db.js';
 import { kv } from './store.js';
 import * as auth from './auth.js';
-import { computeProfile, detectType, giveXp, syncDayBonus, taskXp } from './xp.js';
+import { cleanLiters, computeProfile, detectType, giveXp, guessLiters, syncDayBonus, taskXp, waterXp } from './xp.js';
 import { quoteFor } from './quotes.js';
 import * as ai from './ai.js';
 
@@ -60,7 +60,7 @@ const userDb = (res: Response): Promise<DB> => loadUser(res.locals.user as strin
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (s: unknown): s is string => typeof s === 'string' && DATE_RE.test(s);
 const todayParam = (v: unknown) => (isDate(v) ? v : new Date().toISOString().slice(0, 10));
-const TYPES: TaskType[] = ['water', 'exercise', 'study', 'german', 'reading', 'planning', 'sleep', 'meditate', 'code', 'custom'];
+const TYPES: TaskType[] = ['water', 'exercise', 'study', 'german', 'reading', 'planning', 'sleep', 'meditate', 'code', 'joy', 'custom'];
 
 const dateKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -110,9 +110,11 @@ app.get('/api/bootstrap', async (req, res) => {
       ['Practice German', 15], ['Read a book', 20], ['Plan next week', 15],
     ];
     for (const [title, minutes] of seed) {
+      const type = detectType(title);
+      const liters = type === 'water' ? guessLiters(title) : undefined;
       db.tasks.push({
-        id: uid(), title, minutes, type: detectType(title), date: today, done: false,
-        xp: taskXp(minutes), createdAt: new Date().toISOString(),
+        id: uid(), title, minutes, liters, type, date: today, done: false,
+        xp: liters ? waterXp(liters) : taskXp(minutes), createdAt: new Date().toISOString(),
       });
     }
     save(db);
@@ -134,17 +136,20 @@ app.get('/api/bootstrap', async (req, res) => {
 /* ───────────── tasks ───────────── */
 app.post('/api/tasks', async (req, res) => {
   const db = await userDb(res);
-  const { title, date, minutes, type } = req.body ?? {};
+  const { title, date, minutes, liters, type } = req.body ?? {};
   if (typeof title !== 'string' || !title.trim() || !isDate(date)) return res.status(400).json({ error: 'title and date required' });
   const mins = Math.min(480, Math.max(5, Math.round(Number(minutes) || 20)));
+  const taskType: TaskType = TYPES.includes(type) ? type : detectType(title);
+  const amount = taskType === 'water' ? cleanLiters(liters, guessLiters(title)) : undefined;
   const task: Task = {
     id: uid(),
     title: title.trim().slice(0, 100),
-    type: TYPES.includes(type) ? type : detectType(title),
+    type: taskType,
     minutes: mins,
+    liters: amount,
     date,
     done: false,
-    xp: taskXp(mins),
+    xp: amount ? waterXp(amount) : taskXp(mins),
     createdAt: new Date().toISOString(),
   };
   db.tasks.push(task);
@@ -158,8 +163,9 @@ app.patch('/api/tasks/:id', async (req, res) => {
   const task = db.tasks.find((t) => t.id === req.params.id);
   if (!task) return res.status(404).json({ error: 'not found' });
   const today = todayParam(req.query.today ?? task.date);
-  const { title, minutes, date, done, type } = req.body ?? {};
+  const { title, minutes, liters, date, done, type } = req.body ?? {};
   const oldDate = task.date;
+  const oldType = task.type;
   let xpDelta = 0;
   let leveledUp = false;
 
@@ -168,10 +174,16 @@ app.patch('/api/tasks/:id', async (req, res) => {
     if (type === undefined) task.type = detectType(task.title);
   }
   if (TYPES.includes(type)) task.type = type;
-  if (minutes !== undefined) {
+  if (minutes !== undefined || liters !== undefined || task.type !== oldType) {
     const old = task.xp;
-    task.minutes = Math.min(480, Math.max(5, Math.round(Number(minutes) || task.minutes)));
-    task.xp = taskXp(task.minutes);
+    if (minutes !== undefined) task.minutes = Math.min(480, Math.max(5, Math.round(Number(minutes) || task.minutes)));
+    if (task.type === 'water') {
+      task.liters = cleanLiters(liters, task.liters ?? guessLiters(task.title));
+      task.xp = waterXp(task.liters);
+    } else {
+      delete task.liters;
+      task.xp = taskXp(task.minutes);
+    }
     if (task.done && task.xp !== old) {
       const r = giveXp(db, task.xp - old, `Updated: ${task.title}`, today);
       xpDelta += task.xp - old;

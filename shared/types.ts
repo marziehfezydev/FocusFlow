@@ -1,6 +1,6 @@
 export type TaskType =
   | 'water' | 'exercise' | 'study' | 'german' | 'reading'
-  | 'planning' | 'sleep' | 'meditate' | 'code' | 'custom';
+  | 'planning' | 'sleep' | 'meditate' | 'code' | 'joy' | 'custom';
 
 export type Lang = 'en' | 'fa';
 
@@ -9,6 +9,7 @@ export interface Task {
   title: string;
   type: TaskType;
   minutes: number;
+  liters?: number; // only for water tasks
   date: string; // YYYY-MM-DD (user's local date)
   done: boolean;
   xp: number;
