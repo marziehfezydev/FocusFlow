@@ -281,4 +281,3 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }
-// Testing Vercel frontend deployment
